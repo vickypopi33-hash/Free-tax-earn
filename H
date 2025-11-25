@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tax Task Platform</title>
+<style>
+  * { box-sizing: border-box; margin:0; padding:0; font-family: Arial, sans-serif; }
+  body { background-color: #f4f4f4; }
+  header { background: #2c3e50; color: white; padding: 20px; text-align: center; }
+  nav a { color: white; margin: 0 15px; text-decoration: none; font-weight: bold; }
+  nav a:hover { text-decoration: underline; }
+  .container { max-width: 1000px; margin: 20px auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1);}
+  h2 { color: #2c3e50; margin-bottom: 15px; }
+  form input, form select, form textarea, form button { width: 100%; padding: 10px; margin: 10px 0; border-radius: 5px; border: 1px solid #ccc; }
+  form button { background: #2c3e50; color: white; border: none; cursor: pointer; }
+  form button:hover { background: #34495e; }
+  .task-card { background: #fafafa; padding: 15px; margin: 10px 0; border-radius: 5px; border:1px solid #ccc;}
+  .task-card button { background: #27ae60; }
+  .dashboard { display: none; }
+  .chat-box { border: 1px solid #ccc; border-radius:5px; padding:10px; height:300px; overflow-y:auto; background:#f9f9f9;}
+  .chat-input { display:flex; margin-top:10px; }
+  .chat-input input { flex:1; }
+  .chat-input button { margin-left:10px; }
+  footer { text-align: center; padding: 15px 0; background: #2c3e50; color: white; margin-top:30px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Tax Task Platform</h1>
+  <nav>
+    <a href="#" onclick="showSection('loginSection')">Login</a>
+    <a href="#" onclick="showSection('signupSection')">Sign Up</a>
+    <a href="#" onclick="showSection('dashboardSection')">Dashboard</a>
+  </nav>
+</header>
+
+<!-- LOGIN -->
+<div class="container" id="loginSection">
+  <h2>Login</h2>
+  <form onsubmit="login(event)">
+    <input type="text" id="loginEmail" placeholder="Email" required>
+    <input type="password" id="loginPassword" placeholder="Password" required>
+    <button type="submit">Login</button>
+  </form>
+</div>
+
+<!-- SIGN UP -->
+<div class="container" id="signupSection" style="display:none;">
+  <h2>Sign Up</h2>
+  <form onsubmit="signup(event)">
+    <input type="text" id="signupName" placeholder="Full Name" required>
+    <input type="email" id="signupEmail" placeholder="Email" required>
+    <input type="password" id="signupPassword" placeholder="Password" required>
+    <button type="submit">Sign Up</button>
+  </form>
+</div>
+
+<!-- DASHBOARD -->
+<div class="container dashboard" id="dashboardSection">
+  <h2>Dashboard</h2>
+  <p id="welcomeText"></p>
+  <p>Balance: $<span id="balance">0</span></p>
+
+  <h3>Available Tasks</h3>
+  <div id="tasksList">
+    <div class="task-card">
+      <h4>Task 1: Fill Tax Form</h4>
+      <p>Reward: $10</p>
+      <button onclick="acceptTask('Task 1', 10)">Accept Task</button>
+    </div>
+    <div class="task-card">
+      <h4>Task 2: Verify Tax Payment</h4>
+      <p>Reward: $15</p>
+      <button onclick="acceptTask('Task 2', 15)">Accept Task</button>
+    </div>
+  </div>
+
+  <h3>Submit Completed Task</h3>
+  <form id="taskForm" onsubmit="submitTask(event)">
+    <input type="text" id="taskName" placeholder="Task Name" required>
+    <textarea id="taskDetails" placeholder="Task Details / Proof" rows="4" required></textarea>
+    <select id="paymentMethod" required>
+      <option value="">Select Payment Method</option>
+      <option value="bank">Bank Account</option>
+      <option value="miniPay">Mini Pay</option>
+    </select>
+    <input type="text" id="accountInfo" placeholder="Bank / Mini Pay Info" required>
+    <button type="submit">Submit Task</button>
+  </form>
+
+  <h3>AI Assistant</h3>
+  <div class="chat-box" id="chatBox"></div>
+  <div class="chat-input">
+    <input type="text" id="chatInput" placeholder="Ask AI for help">
+    <button onclick="sendMessage()">Send</button>
+  </div>
+
+  <h3>Withdraw</h3>
+  <form onsubmit="withdraw(event)">
+    <select id="withdrawMethod" required>
+      <option value="">Select Payment Method</option>
+      <option value="bank">Bank Account</option>
+      <option value="miniPay">Mini Pay</option>
+    </select>
+    <input type="text" id="withdrawInfo" placeholder="Bank / Mini Pay Info" required>
+    <button type="submit">Withdraw</button>
+  </form>
+</div>
+
+<footer>
+  <p>&copy; 2025 Tax Task Platform. All rights reserved.</p>
+</footer>
+
+<script>
+let currentUser = null;
+let users = [];
+let balance = 0;
+
+function showSection(sectionId){
+  document.getElementById('loginSection').style.display='none';
+  document.getElementById('signupSection').style.display='none';
+  document.getElementById('dashboardSection').style.display='none';
+  document.getElementById(sectionId).style.display='block';
+}
+
+function signup(event){
+  event.preventDefault();
+  const name = document.getElementById('signupName').value;
+  const email = document.getElementById('signupEmail').value;
+  const password = document.getElementById('signupPassword').value;
+  users.push({name, email, password});
+  alert('Signup successful! Please login.');
+  showSection('loginSection');
+}
+
+function login(event){
+  event.preventDefault();
+  const email = document.getElementById('loginEmail').value;
+  const password = document.getElementById('loginPassword').value;
+  const user = users.find(u => u.email === email && u.password === password);
+  if(user){
+    currentUser = user;
+    balance = 0;
+    document.getElementById('welcomeText').innerText = `Welcome, ${user.name}!`;
+    document.getElementById('balance').innerText = balance;
+    showSection('dashboardSection');
+  } else {
+    alert('Invalid credentials!');
+  }
+}
+
+function acceptTask(taskName, reward){
+  alert(`Task "${taskName}" accepted!`);
+}
+
+function submitTask(event){
+  event.preventDefault();
+  const taskName = document.getElementById('taskName').value;
+  const details = document.getElementById('taskDetails').value;
+  const paymentMethod = document.getElementById('paymentMethod').value;
+  const accountInfo = document.getElementById('accountInfo').value;
+
+  alert(`Task "${taskName}" submitted with payment method ${paymentMethod}.`);
+  balance += Math.floor(Math.random()*20)+5; // Random reward for demo
+  document.getElementById('balance').innerText = balance;
+  document.getElementById('taskForm').reset();
+}
+
+function withdraw(event){
+  event.preventDefault();
+  const method = document.getElementById('withdrawMethod').value;
+  const info = document.getElementById('withdrawInfo').value;
+  if(balance <= 0) return alert('No balance to withdraw!');
+  alert(`Withdrawal of $${balance} via ${method} requested!`);
+  balance = 0;
+  document.getElementById('balance').innerText = balance;
+}
+
+function sendMessage(){
+  const input = document.getElementById('chatInput');
+  const message = input.value.trim();
+  if(!message) return;
+
+  const chatBox = document.getElementById('chatBox');
+  chatBox.innerHTML += `<p><strong>You:</strong> ${message}</p>`;
+
+  // Simple AI response simulation
+  let response = "I'm here to help you with your tasks!";
+  if(message.toLowerCase().includes("balance")){
+    response = `Your current balance is $${balance}.`;
+  } else if(message.toLowerCase().includes("task")){
+    response = "You can accept tasks and submit them to earn money.";
+  }
+  chatBox.innerHTML += `<p><strong>AI:</strong> ${response}</p>`;
+  chatBox.scrollTop = chatBox.scrollHeight;
+  input.value = '';
+}
+</script>
+</body>
+</html>
